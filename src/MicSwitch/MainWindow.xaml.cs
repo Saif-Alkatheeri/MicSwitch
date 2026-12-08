@@ -37,6 +37,7 @@ public partial class MainWindow : Window
         ThemeBox.ItemsSource = Theme.Names;
 
         LoadSettingsIntoControls();
+        ApplyLayout();
 
         _levelTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => UpdateLevel(), Dispatcher);
         IsVisibleChanged += (_, _) => UpdateLevelTimer();
@@ -66,6 +67,7 @@ public partial class MainWindow : Window
         OnStartBox.SelectedIndex = (int)S.OnStart;
         TrayClickBox.SelectedIndex = (int)S.TrayLeftClick;
         ThemeBox.SelectedItem = Theme.Current;
+        LayoutBox.SelectedIndex = (int)S.Layout;
         UpdateSliderTexts();
         UpdateSoundTexts();
         RefreshDevices();
@@ -384,7 +386,53 @@ public partial class MainWindow : Window
         _app.SaveSettings();
     }
 
-    void OpenLogFolder_Click(object sender, RoutedEventArgs e)
+    void LayoutBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        S.Layout = (WindowLayout)Math.Max(0, LayoutBox.SelectedIndex);
+        _app.SaveSettings();
+        ApplyLayout();
+    }
+
+    /// <summary>
+    /// Landscape: 3 columns side by side, everything visible without scrolling.
+    /// Portrait: 1 narrow column that scrolls. Same cards, same order.
+    /// </summary>
+    public void ApplyLayout()
+    {
+        var cards = new UIElement[] { HeroCard, MicCard, ShortcutCard, OverlayCard, SoundsCard, GeneralCard };
+        foreach (var card in cards)
+            ((Panel)((FrameworkElement)card).Parent)?.Children.Remove(card);
+
+        bool wide = S.Layout == WindowLayout.Landscape;
+        if (wide)
+        {
+            ColA.Children.Add(HeroCard); ColA.Children.Add(MicCard); ColA.Children.Add(ShortcutCard);
+            ColB.Children.Add(OverlayCard); ColB.Children.Add(SoundsCard);
+            ColC.Children.Add(GeneralCard);
+            ColBWidth.Width = ColCWidth.Width = new GridLength(1, GridUnitType.Star);
+            MinWidth = 1000;
+            Width = 1180;
+            SizeToContent = SizeToContent.Height;
+        }
+        else
+        {
+            foreach (var card in cards) ColA.Children.Add(card);
+            ColBWidth.Width = ColCWidth.Width = new GridLength(0);
+            SizeToContent = SizeToContent.Manual;
+            MinWidth = 420;
+            Width = 460;
+            Height = Math.Min(780, SystemParameters.WorkArea.Height - 40);
+        }
+        ColB.Margin = ColC.Margin = new Thickness(wide ? 12 : 0, 0, 0, 0);
+    }
+
+    void OpenLogFolder_Click(object sender, RoutedEventArgs e) => OpenLogFolder();
+
+    /// <summary>Shows the settings again (used after a change from the tray menu).</summary>
+    public void ReloadSettings() => LoadSettingsIntoControls();
+
+    public void OpenLogFolder()
     {
         try
         {

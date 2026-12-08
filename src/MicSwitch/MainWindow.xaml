@@ -1,7 +1,7 @@
 <Window x:Class="MicSwitch.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="MicSwitch" Width="460" Height="780" MinWidth="420" MaxWidth="560" MinHeight="420"
+        Title="MicSwitch" Width="460" Height="780" MinWidth="420" MinHeight="420"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}"
         FontFamily="Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         Icon="pack://application:,,,/Assets/MicSwitch.ico">
@@ -23,9 +23,19 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel Margin="18,16,18,10">
+          <!-- Cards sit in up to 3 columns. Portrait = 1 column, Landscape = 3 columns (moved in code). -->
+          <Grid x:Name="Columns">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="ColBWidth" Width="0"/>
+                <ColumnDefinition x:Name="ColCWidth" Width="0"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="ColB" Grid.Column="1" Margin="12,0,0,0"/>
+            <StackPanel x:Name="ColC" Grid.Column="2" Margin="12,0,0,0"/>
+            <StackPanel x:Name="ColA" Grid.Column="0">
 
             <!-- ===== Big mute button ===== -->
-            <Border Style="{StaticResource Card}" Padding="16,20">
+            <Border x:Name="HeroCard" Style="{StaticResource Card}" Padding="16,20">
                 <StackPanel HorizontalAlignment="Center">
                     <Button x:Name="BigButton" Width="128" Height="128" Click="BigButton_Click" Padding="0"
                             ToolTip="Click to mute or unmute" AutomationProperties.Name="Mute or unmute microphone">
@@ -70,7 +80,7 @@
             </Border>
 
             <!-- ===== Microphone ===== -->
-            <Border Style="{StaticResource Card}">
+            <Border x:Name="MicCard" Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="MICROPHONE" Style="{StaticResource CardTitle}"/>
                     <ComboBox x:Name="DeviceBox" SelectionChanged="DeviceBox_SelectionChanged" DisplayMemberPath="Name"
@@ -91,7 +101,7 @@
             </Border>
 
             <!-- ===== Shortcut ===== -->
-            <Border Style="{StaticResource Card}">
+            <Border x:Name="ShortcutCard" Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="SHORTCUT" Style="{StaticResource CardTitle}"/>
                     <Grid>
@@ -127,7 +137,7 @@
             </Border>
 
             <!-- ===== Overlay ===== -->
-            <Border Style="{StaticResource Card}">
+            <Border x:Name="OverlayCard" Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="ON-SCREEN OVERLAY" Style="{StaticResource CardTitle}"/>
                     <Grid Style="{StaticResource Row}">
@@ -186,7 +196,7 @@
                             <ColumnDefinition Width="44"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Opacity" Style="{StaticResource Label}"/>
-                        <Slider x:Name="OpacitySlider" Grid.Column="1" Minimum="0.3" Maximum="1" ValueChanged="OverlaySlider_ValueChanged"/>
+                        <Slider x:Name="OpacitySlider" Grid.Column="1" Minimum="0.01" Maximum="1" ValueChanged="OverlaySlider_ValueChanged"/>
                         <TextBlock x:Name="OpacityText" Grid.Column="2" Style="{StaticResource Hint}" VerticalAlignment="Center" TextAlignment="Right"/>
                     </Grid>
                     <UniformGrid Columns="2" Margin="0,8,0,0">
@@ -197,7 +207,7 @@
             </Border>
 
             <!-- ===== Sounds ===== -->
-            <Border Style="{StaticResource Card}">
+            <Border x:Name="SoundsCard" Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="SOUNDS" Style="{StaticResource CardTitle}"/>
                     <CheckBox x:Name="SoundsCheck" Content="Play a sound when muting / unmuting" Click="SoundsCheck_Click"/>
@@ -213,11 +223,11 @@
                     </Grid>
                     <Grid Style="{StaticResource Row}">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="110"/>
+                            <ColumnDefinition Width="64"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Mute sound" Style="{StaticResource Label}"/>
+                        <TextBlock Text="Mute" Style="{StaticResource Label}"/>
                         <TextBlock x:Name="MuteSoundText" Grid.Column="1" Style="{StaticResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                             <Button Content="Choose" Tag="mute" Click="ChooseSound_Click" Margin="6,0,0,0"/>
@@ -227,11 +237,11 @@
                     </Grid>
                     <Grid Style="{StaticResource Row}">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="110"/>
+                            <ColumnDefinition Width="64"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Unmute sound" Style="{StaticResource Label}"/>
+                        <TextBlock Text="Unmute" Style="{StaticResource Label}"/>
                         <TextBlock x:Name="UnmuteSoundText" Grid.Column="1" Style="{StaticResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                             <Button Content="Choose" Tag="unmute" Click="ChooseSound_Click" Margin="6,0,0,0"/>
@@ -243,7 +253,7 @@
             </Border>
 
             <!-- ===== General ===== -->
-            <Border Style="{StaticResource Card}">
+            <Border x:Name="GeneralCard" Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="GENERAL" Style="{StaticResource CardTitle}"/>
                     <CheckBox x:Name="StartupCheck" Content="Start with Windows" Click="StartupCheck_Click"/>
@@ -283,9 +293,23 @@
                         <TextBlock Text="Theme" Style="{StaticResource Label}"/>
                         <ComboBox x:Name="ThemeBox" Grid.Column="1" SelectionChanged="ThemeBox_SelectionChanged"/>
                     </Grid>
+                    <Grid Style="{StaticResource Row}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Layout" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="LayoutBox" Grid.Column="1" SelectionChanged="LayoutBox_SelectionChanged" AutomationProperties.Name="Window layout">
+                            <ComboBoxItem Content="Landscape (wide)"/>
+                            <ComboBoxItem Content="Portrait (narrow)"/>
+                        </ComboBox>
+                    </Grid>
                     <Button Content="Open log folder (for bug reports)" Margin="0,10,0,0" Click="OpenLogFolder_Click"/>
                 </StackPanel>
             </Border>
+
+            </StackPanel>
+          </Grid>
 
             <!-- ===== Footer ===== -->
             <TextBlock x:Name="FooterText" Style="{StaticResource Hint}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,2,0,8">

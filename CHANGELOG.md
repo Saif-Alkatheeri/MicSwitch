@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 - 2026-12-09
+
+- New **Landscape layout** (wide, everything visible, no scrolling). Switch in General > Layout. Portrait is still there.
+- **Richer tray menu:** pick the microphone, shortcut mode, overlay mode, sounds, lock mute and the talk warning right from the tray.
+- **Taskbar jump list:** right-click MicSwitch on the taskbar for Mute / unmute, Mute, Unmute and Open settings.
+- Overlay opacity now goes from **1% to 100%**.
+- Settings file is easier to read (the + in shortcuts is no longer saved as a code).
+- Clean, sharp README screenshots.
+
 ## 1.0.0 - 2026-12-09
 
 First release.

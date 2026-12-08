@@ -1,10 +1,16 @@
-# MicSwitch
+<h1 align="center">MicSwitch</h1>
 
-**Mute and unmute your microphone with one shortcut. Works in fullscreen games.**
+<p align="center"><b>Mute and unmute your microphone with one shortcut. Works in fullscreen games.</b><br>
+A small, free Windows app. No account, no internet, no tracking.</p>
 
-A small, free Windows app. No account, no internet, no tracking.
+<p align="center">
+  <a href="https://github.com/Saif-Alkatheeri/MicSwitch/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/Saif-Alkatheeri/MicSwitch?label=download&color=4F8CFF"></a>
+  <a href="https://github.com/Saif-Alkatheeri/MicSwitch/actions"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/Saif-Alkatheeri/MicSwitch/release.yml"></a>
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0B1426">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-22C55E"></a>
+</p>
 
-![MicSwitch](docs/screenshots/main.jpg)
+![MicSwitch](docs/screenshots/main-landscape.png)
 
 ---
 
@@ -16,7 +22,7 @@ A small, free Windows app. No account, no internet, no tracking.
 - **Works inside fullscreen games.**
 - Control the **Windows default mic**, **one chosen mic**, or **all mics at once**.
 - **On-screen overlay:** off, for a moment, always, or only while muted.
-  Pick a corner or **drag it anywhere**. Change size and opacity.
+  Pick a corner or **drag it anywhere**. Change size and opacity (1-100%).
 - **Sounds** on mute / unmute. Use the built-in sounds or **your own WAV / MP3**.
 - **Tray icon** (green = on, red = muted) with a right-click menu.
 - **Start with Windows** (optional, no admin needed).
@@ -25,15 +31,26 @@ A small, free Windows app. No account, no internet, no tracking.
 - **Live mic level** and **mic volume** slider.
 - **Unplug-safe:** if a mic is unplugged or the default mic changes, MicSwitch keeps going and picks it up again.
   A newly plugged-in mic follows your mute choice.
-- **Taskbar button:** hover the taskbar icon for a quick mute button.
+- **Taskbar:** right-click MicSwitch on the taskbar for Mute / unmute, Mute, Unmute and Open settings.
+  Hover the taskbar icon for a quick mute button.
+- **Tray menu:** right-click the tray icon (also in the ^ hidden icons) to switch mic, shortcut mode, overlay,
+  sounds, lock mute and the talk warning without opening the window.
+- **Two layouts:** Landscape (wide, no scrolling) or Portrait (narrow).
 - **Themes:** Navy, Midnight, Light (only colours change, never the layout).
 - **Portable mode:** put an empty file called `portable.txt` next to `MicSwitch.exe` and settings are saved next to the exe.
 
 ## Screenshots
 
-| Main window | Overlay |
-|---|---|
-| ![Main window](docs/screenshots/main.jpg) | ![Overlay](docs/screenshots/overlay.jpg) |
+**Overlay** (shows on top of games and apps; drag it anywhere, change size and opacity)
+
+<p>
+  <img src="docs/screenshots/overlay-muted.png" width="300" alt="Overlay muted">
+  <img src="docs/screenshots/overlay-on.png" width="300" alt="Overlay on">
+</p>
+
+**Portrait layout** (General > Layout)
+
+<img src="docs/screenshots/main-portrait.png" width="360" alt="Portrait layout">
 
 ## Install
 
@@ -135,10 +152,18 @@ installer/MicSwitch.iss   Installer script (Inno Setup)
 .github/workflows/        Builds, tests and releases automatically
 ```
 
+### Updating the screenshots
+
+```powershell
+dist\MicSwitch.exe --export-screenshots docs\screenshots
+```
+
+This draws the window and overlay straight to sharp PNG files (no desktop in the background) and closes.
+
 ### Making a release
 
 1. Change `<Version>` in `Directory.Build.props` and add notes to `CHANGELOG.md`.
-2. Commit, then push a tag: `git tag v1.0.1` and `git push origin v1.0.1`.
+2. Commit, then push a tag: `git tag v1.2.0` and `git push origin v1.2.0`.
 3. GitHub Actions builds the exe and installer and attaches them to a new Release.
 
 ## License

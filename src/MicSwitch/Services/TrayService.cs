@@ -11,6 +11,8 @@ public sealed class TrayService : IDisposable
     public event Action? ExitRequested;
     public event Action<bool>? StartupToggled;
     public Func<TrayClick>? LeftClickMode;
+    /// <summary>Asked each time the menu opens, so the extra items always show the current settings.</summary>
+    public Func<IEnumerable<ToolStripItem>>? BuildExtraItems;
 
     readonly NotifyIcon _icon;
     readonly ToolStripMenuItem _toggleItem;
@@ -24,6 +26,7 @@ public sealed class TrayService : IDisposable
             Renderer = new ToolStripProfessionalRenderer(new DarkMenuColors()),
             ForeColor = Color.FromArgb(230, 237, 247),
             ShowImageMargin = false,
+            ShowCheckMargin = true,
             Font = new Font("Segoe UI", 9.5f),
         };
         _toggleItem = new ToolStripMenuItem("Mute microphone", null, (_, _) => ToggleRequested?.Invoke());
@@ -33,13 +36,24 @@ public sealed class TrayService : IDisposable
             _startupItem!.Checked = !_startupItem.Checked;
             StartupToggled?.Invoke(_startupItem.Checked);
         });
-        menu.Items.Add(_toggleItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem("Open MicSwitch", null, (_, _) => OpenRequested?.Invoke()));
-        menu.Items.Add(_startupItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => ExitRequested?.Invoke()));
-        menu.Opening += (_, _) => _startupItem.Checked = StartupService.IsEnabled;
+        var openItem = new ToolStripMenuItem("Open MicSwitch", null, (_, _) => OpenRequested?.Invoke());
+        var exitItem = new ToolStripMenuItem("Exit", null, (_, _) => ExitRequested?.Invoke());
+        menu.Opening += (_, _) =>
+        {
+            // Rebuild the menu each time so it always matches the current settings.
+            menu.Items.Clear();
+            menu.Items.Add(_toggleItem);
+            menu.Items.Add(new ToolStripSeparator());
+            foreach (var item in BuildExtraItems?.Invoke() ?? Array.Empty<ToolStripItem>())
+                menu.Items.Add(Style(item));
+            menu.Items.Add(new ToolStripSeparator());
+            _startupItem.Checked = StartupService.IsEnabled;
+            menu.Items.Add(openItem);
+            menu.Items.Add(_startupItem);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(exitItem);
+        };
+        menu.Items.Add(_toggleItem); // so the menu is never empty
 
         _icon = new NotifyIcon { ContextMenuStrip = menu, Text = "MicSwitch", Visible = true };
         _icon.MouseClick += (_, e) =>
@@ -48,6 +62,32 @@ public sealed class TrayService : IDisposable
             if (LeftClickMode?.Invoke() == TrayClick.ToggleMute) ToggleRequested?.Invoke();
             else OpenRequested?.Invoke();
         };
+    }
+
+    /// <summary>Gives sub-menus the same dark look as the main menu.</summary>
+    static ToolStripItem Style(ToolStripItem item)
+    {
+        item.ForeColor = Color.FromArgb(230, 237, 247);
+        if (item is ToolStripMenuItem mi && mi.HasDropDownItems)
+        {
+            mi.DropDown.Renderer = new ToolStripProfessionalRenderer(new DarkMenuColors());
+            ((ToolStripDropDownMenu)mi.DropDown).ShowImageMargin = false;
+            ((ToolStripDropDownMenu)mi.DropDown).ShowCheckMargin = true;
+            foreach (ToolStripItem child in mi.DropDownItems) Style(child);
+        }
+        return item;
+    }
+
+    /// <summary>Helper: a menu item with a tick mark.</summary>
+    public static ToolStripMenuItem Check(string text, bool on, Action click) =>
+        new(text, null, (_, _) => click()) { Checked = on };
+
+    /// <summary>Helper: a sub-menu where one choice is ticked.</summary>
+    public static ToolStripMenuItem Choice(string text, IEnumerable<(string Label, bool On, Action Click)> choices)
+    {
+        var menu = new ToolStripMenuItem(text);
+        foreach (var c in choices) menu.DropDownItems.Add(Check(c.Label, c.On, c.Click));
+        return menu;
     }
 
     public void Update(bool muted, bool hasMic, string deviceName)

@@ -8,6 +8,7 @@ public enum ShortcutMode { Toggle, PushToTalk, PushToMute }
 public enum OverlayMode { Off, Brief, Always, WhileMuted }
 public enum StartupMute { DontChange, Remember, Muted, Unmuted }
 public enum TrayClick { OpenWindow, ToggleMute }
+public enum WindowLayout { Landscape, Portrait }
 public enum OverlayCorner { TopCenter, TopLeft, TopRight, BottomLeft, BottomRight, Custom }
 
 /// <summary>All user settings. Saved as settings.json.</summary>
@@ -42,6 +43,7 @@ public sealed class Settings
     public bool LockMute { get; set; }
     public bool TalkWarning { get; set; }
     public string Theme { get; set; } = "Navy";
+    public WindowLayout Layout { get; set; } = WindowLayout.Landscape;
     public bool CloseToTray { get; set; } = true;
     public TrayClick TrayLeftClick { get; set; } = TrayClick.OpenWindow;
     public bool TrayTipShown { get; set; }
@@ -105,7 +107,7 @@ public static class SettingsStore
         s.Theme ??= "Navy";
         s.OverlaySeconds = Math.Clamp(s.OverlaySeconds, 0.5, 10);
         s.OverlayScale = Math.Clamp(s.OverlayScale, 0.6, 2.0);
-        s.OverlayOpacity = Math.Clamp(s.OverlayOpacity, 0.3, 1.0);
+        s.OverlayOpacity = Math.Clamp(s.OverlayOpacity, 0.01, 1.0);
         s.SoundVolume = Math.Clamp(s.SoundVolume, 0, 1);
     }
 }

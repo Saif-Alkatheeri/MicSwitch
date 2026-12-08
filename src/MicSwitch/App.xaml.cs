@@ -25,8 +25,9 @@ public partial class App : Application
     public MainWindow? Window { get; private set; }
     public bool IsExiting { get; private set; }
 
+    static readonly string[] Commands = { "--show", "--toggle", "--mute", "--unmute", "--tray" };
     Mutex? _singleInstance;
-    EventWaitHandle? _showSignal;
+    readonly List<EventWaitHandle> _signals = new();
     DispatcherTimer? _saveSoonTimer;
     DispatcherTimer? _talkTimer;
     int _loudTicks;
@@ -35,20 +36,28 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         // 1. Only one MicSwitch at a time. A second start just shows the first one's window.
+        //    Taskbar jump list items start MicSwitch again with --toggle / --mute / --unmute / --show;
+        //    that second copy only passes the command on and closes.
         _singleInstance = new Mutex(true, InstanceName, out bool isFirst);
+        string command = e.Args.FirstOrDefault(a => Commands.Contains(a)) ?? "--show";
         if (!isFirst)
         {
-            try { EventWaitHandle.OpenExisting(InstanceName + "-Show").Set(); } catch { }
+            if (command == "--tray") command = "--show";
+            try { EventWaitHandle.OpenExisting(InstanceName + command).Set(); } catch { }
             Shutdown();
             return;
         }
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + "-Show");
-        var waiter = new Thread(() =>
+        foreach (var cmd in Commands)
         {
-            while (_showSignal.WaitOne())
-                Dispatcher.BeginInvoke(ShowMainWindow);
-        }) { IsBackground = true, Name = "ShowSignal" };
-        waiter.Start();
+            var signal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + cmd);
+            _signals.Add(signal);
+            var name = cmd;
+            new Thread(() =>
+            {
+                while (signal.WaitOne())
+                    Dispatcher.BeginInvoke(() => RunCommand(name));
+            }) { IsBackground = true, Name = "Signal" + cmd }.Start();
+        }
 
         // 2. Catch every error, write it to the log, and keep running when possible.
         DispatcherUnhandledException += (_, args) =>
@@ -87,7 +96,7 @@ public partial class App : Application
         Hotkeys.Start();
         ApplyShortcut();
 
-        Tray = new TrayService { LeftClickMode = () => Settings.TrayLeftClick };
+        Tray = new TrayService { LeftClickMode = () => Settings.TrayLeftClick, BuildExtraItems = TrayItems };
         Tray.OpenRequested += ShowMainWindow;
         Tray.ToggleRequested += ToggleMute;
         Tray.ExitRequested += ExitApp;
@@ -115,12 +124,115 @@ public partial class App : Application
 
         OnMuteChanged();
 
+        // For developers: make README screenshots and quit (see ScreenshotExporter).
+        int exportIndex = Array.IndexOf(e.Args, "--export-screenshots");
+        if (exportIndex >= 0 && exportIndex + 1 < e.Args.Length)
+        {
+            _ = ScreenshotExporter.Run(this, Window, Overlay, e.Args[exportIndex + 1]);
+            return;
+        }
+
         // 6. Show the window, unless we start hidden. The very first start always shows it.
-        bool startHidden = !firstRun && (e.Args.Contains("--tray") || Settings.StartMinimized);
+        bool startHidden = !firstRun && (e.Args.Contains("--tray") || Settings.StartMinimized ||
+                                          command is "--toggle" or "--mute" or "--unmute");
         if (!startHidden || e.Args.Contains("--show"))
             ShowMainWindow();
         else
             Log.Info("Started hidden in the tray");
+        if (command is "--toggle" or "--mute" or "--unmute") RunCommand(command);
+
+        SetUpJumpList();
+    }
+
+    void RunCommand(string command)
+    {
+        switch (command)
+        {
+            case "--toggle": ToggleMute(); break;
+            case "--mute": SetMuted(true, userAction: true); break;
+            case "--unmute": SetMuted(false, userAction: true); break;
+            case "--show": ShowMainWindow(); break;
+        }
+    }
+
+    /// <summary>Right-click MicSwitch on the taskbar: quick actions.</summary>
+    void SetUpJumpList()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath ?? "";
+            System.Windows.Shell.JumpTask Task(string title, string args, string desc) => new()
+            {
+                Title = title, Arguments = args, Description = desc,
+                ApplicationPath = exe, IconResourcePath = exe,
+            };
+            var list = new System.Windows.Shell.JumpList();
+            list.JumpItems.Add(Task("Mute / unmute", "--toggle", "Switch the microphone on or off"));
+            list.JumpItems.Add(Task("Mute microphone", "--mute", "Mute the microphone"));
+            list.JumpItems.Add(Task("Unmute microphone", "--unmute", "Turn the microphone on"));
+            list.JumpItems.Add(Task("Open settings", "--show", "Open the MicSwitch window"));
+            list.ShowFrequentCategory = false;
+            list.ShowRecentCategory = false;
+            System.Windows.Shell.JumpList.SetJumpList(this, list);
+            list.Apply();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Jump list not set: {ex.Message}");
+        }
+    }
+
+    /// <summary>The extra tray menu items (rebuilt every time the menu opens).</summary>
+    IEnumerable<System.Windows.Forms.ToolStripItem> TrayItems()
+    {
+        var mics = new List<(string, bool, Action)>
+        {
+            ("Windows default mic", Settings.DeviceId == AudioService.DefaultId, () => SelectMic(AudioService.DefaultId)),
+            ("All microphones", Settings.DeviceId == AudioService.AllId, () => SelectMic(AudioService.AllId)),
+        };
+        mics.AddRange(Audio.Devices.Select(d => (d.Name, Settings.DeviceId == d.Id, (Action)(() => SelectMic(d.Id)))));
+        yield return TrayService.Choice("Microphone", mics);
+
+        yield return TrayService.Choice("Shortcut mode", new (string, bool, Action)[]
+        {
+            ("Toggle", Settings.Mode == ShortcutMode.Toggle, () => SetMode(ShortcutMode.Toggle)),
+            ("Push to talk", Settings.Mode == ShortcutMode.PushToTalk, () => SetMode(ShortcutMode.PushToTalk)),
+            ("Push to mute", Settings.Mode == ShortcutMode.PushToMute, () => SetMode(ShortcutMode.PushToMute)),
+        });
+
+        yield return TrayService.Choice("Overlay", new (string, bool, Action)[]
+        {
+            ("Off", Settings.Overlay == OverlayMode.Off, () => SetOverlay(OverlayMode.Off)),
+            ("For a moment", Settings.Overlay == OverlayMode.Brief, () => SetOverlay(OverlayMode.Brief)),
+            ("Always", Settings.Overlay == OverlayMode.Always, () => SetOverlay(OverlayMode.Always)),
+            ("Only while muted", Settings.Overlay == OverlayMode.WhileMuted, () => SetOverlay(OverlayMode.WhileMuted)),
+        });
+
+        yield return TrayService.Check("Play sounds", Settings.SoundsOn, () => { Settings.SoundsOn = !Settings.SoundsOn; SettingsChangedOutside(); });
+        yield return TrayService.Check("Lock mute", Settings.LockMute, () =>
+        {
+            Settings.LockMute = !Settings.LockMute;
+            Audio.LockMute = Settings.LockMute;
+            SettingsChangedOutside();
+        });
+        yield return TrayService.Check("Warn when talking while muted", Settings.TalkWarning, () =>
+        {
+            Settings.TalkWarning = !Settings.TalkWarning;
+            SettingsChangedOutside();
+            OnMuteChanged();
+        });
+        yield return new System.Windows.Forms.ToolStripMenuItem("Open log folder", null, (_, _) => Window?.OpenLogFolder());
+    }
+
+    void SelectMic(string id) { Settings.DeviceId = id; Audio.Select(id); SettingsChangedOutside(); }
+    void SetMode(ShortcutMode mode) { Settings.Mode = mode; OnModeChanged(); SettingsChangedOutside(); }
+    void SetOverlay(OverlayMode mode) { Settings.Overlay = mode; ApplyOverlaySettings(); SettingsChangedOutside(); }
+
+    /// <summary>A setting was changed from the tray: save it and update the window.</summary>
+    void SettingsChangedOutside()
+    {
+        SaveSettings();
+        Window?.ReloadSettings();
     }
 
     // ================= Mute actions =================
@@ -269,6 +381,7 @@ public partial class App : Application
             IsExiting = true;
             try { SaveSettings(); Hotkeys?.Dispose(); Tray?.Dispose(); } catch { }
         }
+        foreach (var s in _signals) s.Dispose();
         _singleInstance?.Dispose();
         base.OnExit(e);
     }

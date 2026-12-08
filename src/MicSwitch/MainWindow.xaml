@@ -1,0 +1,560 @@
+<Window x:Class="MicSwitch.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MicSwitch" Width="920" Height="640" MinWidth="780" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}"
+        FontFamily="Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Icon="pack://application:,,,/Assets/MicSwitch.ico">
+
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo>
+            <TaskbarItemInfo.ThumbButtonInfos>
+                <ThumbButtonInfo x:Name="ThumbMute" Description="Mute / unmute" Click="ThumbMute_Click"/>
+            </TaskbarItemInfo.ThumbButtonInfos>
+        </TaskbarItemInfo>
+    </Window.TaskbarItemInfo>
+
+    <Window.Resources>
+        <!-- Icon font that ships with Windows (Fluent on Windows 11, MDL2 on Windows 10). -->
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <!-- One setting = one row card: title + description on the left, control on the right. -->
+        <Style x:Key="Setting" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="18,13"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="MinHeight" Value="64"/>
+        </Style>
+        <Style x:Key="SettingTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+        <Style x:Key="SettingDesc" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="2,14,0,8"/>
+        </Style>
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <!-- Right-hand control area has the same width on every row, so everything lines up. -->
+        <Style x:Key="ControlArea" TargetType="DockPanel">
+            <Setter Property="Width" Value="300"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="LastChildFill" Value="True"/>
+        </Style>
+
+        <!-- Sidebar navigation -->
+        <Style x:Key="NavItem" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Grid Margin="0,1">
+                            <Border x:Name="Bd" CornerRadius="8" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="12,9">
+                                <ContentPresenter/>
+                            </Border>
+                            <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left"
+                                    Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= SIDEBAR ================= -->
+        <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="14,16,14,14">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,16">
+                    <Image Source="pack://application:,,,/Assets/MicSwitch.ico" Width="22" Height="22"/>
+                    <TextBlock Text="MicSwitch" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Status + big mute button -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="12" Padding="14,18,14,16" Margin="0,0,0,16">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Button x:Name="BigButton" Width="92" Height="92" Click="BigButton_Click" Padding="0"
+                                ToolTip="Click to mute or unmute" AutomationProperties.Name="Mute or unmute microphone">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Grid>
+                                        <Ellipse x:Name="Glow" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Opacity="0.16" Margin="-6"/>
+                                        <Ellipse x:Name="Circle" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Glow" Property="Opacity" Value="0.3"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Circle" Property="Opacity" Value="0.85"/>
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Glow" Property="Opacity" Value="0.4"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <Viewbox Width="40" Height="40">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="MicBodyPath" Fill="White"/>
+                                    <Path x:Name="MicStandPath" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <Path x:Name="SlashPath" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <TextBlock x:Name="StateText" Text="Microphone is on" FontSize="15" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Margin="0,14,0,2"/>
+                        <TextBlock x:Name="DeviceText" Style="{StaticResource Hint}" HorizontalAlignment="Center" TextAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="190"/>
+                        <TextBlock x:Name="ShortcutHint" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                        <Border x:Name="LevelTrack" Height="5" Width="170" CornerRadius="3" Margin="0,12,0,0"
+                                Background="{DynamicResource InputBrush}" ToolTip="Live microphone level">
+                            <Border x:Name="LevelFill" HorizontalAlignment="Left" Width="0" CornerRadius="3" Background="#22C55E"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="8,8,0,0">
+                    <Run x:Name="VersionRun"/>
+                </TextBlock>
+
+                <ListBox x:Name="NavList" Background="Transparent" BorderThickness="0" Padding="0"
+                         ItemContainerStyle="{StaticResource NavItem}" SelectionChanged="NavList_SelectionChanged"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Settings pages">
+                    <ListBoxItem AutomationProperties.Name="Microphone">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE720;" FontSize="15" Width="26" VerticalAlignment="Center"/>
+                            <TextBlock Text="Microphone" FontSize="13.5"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem AutomationProperties.Name="Shortcuts">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE765;" FontSize="15" Width="26" VerticalAlignment="Center"/>
+                            <TextBlock Text="Shortcuts" FontSize="13.5"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem AutomationProperties.Name="Overlay">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE7F4;" FontSize="15" Width="26" VerticalAlignment="Center"/>
+                            <TextBlock Text="Overlay" FontSize="13.5"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem AutomationProperties.Name="Sounds">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE767;" FontSize="15" Width="26" VerticalAlignment="Center"/>
+                            <TextBlock Text="Sounds" FontSize="13.5"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem AutomationProperties.Name="General">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE713;" FontSize="15" Width="26" VerticalAlignment="Center"/>
+                            <TextBlock Text="General" FontSize="13.5"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem AutomationProperties.Name="About">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE946;" FontSize="15" Width="26" VerticalAlignment="Center"/>
+                            <TextBlock Text="About" FontSize="13.5"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= PAGES ================= -->
+        <ScrollViewer Grid.Column="1" x:Name="PageScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <Grid Margin="32,26,32,24" MaxWidth="820" HorizontalAlignment="Stretch">
+
+                <!-- ===== Microphone ===== -->
+                <StackPanel x:Name="PageMic">
+                    <TextBlock Text="Microphone" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Choose which microphone MicSwitch controls." Style="{StaticResource SettingDesc}" Margin="0,4,0,18"/>
+
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Microphone" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Windows default follows your Windows sound settings." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <ComboBox x:Name="DeviceBox" Width="300" HorizontalAlignment="Right"
+                                      SelectionChanged="DeviceBox_SelectionChanged" AutomationProperties.Name="Microphone"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="MissingText" Style="{StaticResource Hint}" Foreground="#F59E0B" Margin="4,0,0,6"/>
+
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Input volume" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="The same as the volume in Windows sound settings." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <DockPanel Style="{StaticResource ControlArea}">
+                                <TextBlock x:Name="MicVolumeText" DockPanel.Dock="Right" Style="{StaticResource Value}"/>
+                                <Slider x:Name="MicVolume" Minimum="0" Maximum="100" ValueChanged="MicVolume_ValueChanged" AutomationProperties.Name="Microphone volume"/>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="Protection" Style="{StaticResource SectionLabel}"/>
+                    <Border Style="{StaticResource Setting}">
+                        <CheckBox x:Name="LockCheck" Click="GeneralCheck_Click" Margin="0" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="Lock mute" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="If another app (Discord, Teams...) unmutes your mic, mute it again." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <CheckBox x:Name="TalkWarnCheck" Click="GeneralCheck_Click" Margin="0" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="Warn me when I talk while muted" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Shows &quot;You're muted&quot; on screen. Works while an app is using the mic." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                </StackPanel>
+
+                <!-- ===== Shortcuts ===== -->
+                <StackPanel x:Name="PageShortcut" Visibility="Collapsed">
+                    <TextBlock Text="Shortcuts" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Work everywhere, even in fullscreen games. Keys, combos, mouse side buttons and middle click all work."
+                               Style="{StaticResource SettingDesc}" Margin="0,4,0,18"/>
+
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Mute shortcut" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Click Record, then press your keys. Esc cancels." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <DockPanel Style="{StaticResource ControlArea}">
+                                <Button x:Name="ClearButton" DockPanel.Dock="Right" Content="Clear" Margin="6,0,0,0" Click="ClearButton_Click"/>
+                                <Button x:Name="RecordButton" DockPanel.Dock="Right" Content="Record" Width="78" Margin="6,0,0,0"
+                                        Style="{StaticResource AccentButton}" Click="RecordButton_Click"/>
+                                <Border x:Name="ShortcutBox" Height="32" CornerRadius="8" BorderThickness="1"
+                                        Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                                    <TextBlock x:Name="ShortcutText" VerticalAlignment="Center" Margin="10,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="How the shortcut works" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Toggle, or hold it like a walkie-talkie." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <ComboBox x:Name="ModeBox" Width="300" HorizontalAlignment="Right" SelectionChanged="ModeBox_SelectionChanged" AutomationProperties.Name="Shortcut mode">
+                                <ComboBoxItem Content="Toggle - press to mute / unmute"/>
+                                <ComboBoxItem Content="Push to talk - hold to speak"/>
+                                <ComboBoxItem Content="Push to mute - hold to mute"/>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="Deafen" Style="{StaticResource SectionLabel}"/>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Deafen shortcut" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Mutes your mic and your speakers together. Press again to undo." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <DockPanel Style="{StaticResource ControlArea}">
+                                <Button x:Name="DeafenClearButton" DockPanel.Dock="Right" Content="Clear" Margin="6,0,0,0" Click="DeafenClearButton_Click"/>
+                                <Button x:Name="DeafenRecordButton" DockPanel.Dock="Right" Content="Record" Width="78" Margin="6,0,0,0"
+                                        Style="{StaticResource AccentButton}" Click="DeafenRecordButton_Click"/>
+                                <Border x:Name="DeafenBox" Height="32" CornerRadius="8" BorderThickness="1"
+                                        Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                                    <TextBlock x:Name="DeafenText" VerticalAlignment="Center" Margin="10,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+                    <TextBlock Style="{StaticResource Hint}" Margin="4,8,0,0"
+                               Text="Tip: if a game runs as administrator, run MicSwitch as administrator too, or Windows hides your keys from it."/>
+                </StackPanel>
+
+                <!-- ===== Overlay ===== -->
+                <StackPanel x:Name="PageOverlay" Visibility="Collapsed">
+                    <TextBlock Text="Overlay" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="A small box on top of your screen that shows if you are muted. Clicks go through it."
+                               Style="{StaticResource SettingDesc}" Margin="0,4,0,18"/>
+
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Show overlay" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="For a moment after each change, always, or only while muted." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <ComboBox x:Name="OverlayBox" Width="300" HorizontalAlignment="Right" SelectionChanged="OverlayBox_SelectionChanged" AutomationProperties.Name="Overlay mode">
+                                <ComboBoxItem Content="Off"/>
+                                <ComboBoxItem Content="For a moment (temporary)"/>
+                                <ComboBoxItem Content="Always (permanent)"/>
+                                <ComboBoxItem Content="Only while muted"/>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Position" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Pick a corner, or drag it anywhere." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <DockPanel Style="{StaticResource ControlArea}">
+                                <Button x:Name="MoveButton" DockPanel.Dock="Right" Content="Drag to move" Width="104" Margin="6,0,0,0" Click="MoveButton_Click"/>
+                                <ComboBox x:Name="PositionBox" SelectionChanged="PositionBox_SelectionChanged" AutomationProperties.Name="Overlay position">
+                                    <ComboBoxItem Content="Top center"/>
+                                    <ComboBoxItem Content="Top left"/>
+                                    <ComboBoxItem Content="Top right"/>
+                                    <ComboBoxItem Content="Bottom left"/>
+                                    <ComboBoxItem Content="Bottom right"/>
+                                    <ComboBoxItem Content="Custom"/>
+                                </ComboBox>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="Look" Style="{StaticResource SectionLabel}"/>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Time on screen" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="How long it stays after a change." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <DockPanel Style="{StaticResource ControlArea}">
+                                <TextBlock x:Name="SecondsText" DockPanel.Dock="Right" Style="{StaticResource Value}"/>
+                                <Slider x:Name="SecondsSlider" Minimum="0.5" Maximum="5" SmallChange="0.5" LargeChange="0.5"
+                                        TickFrequency="0.5" IsSnapToTickEnabled="True" ValueChanged="OverlaySlider_ValueChanged"/>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <TextBlock Text="Size" Style="{StaticResource SettingTitle}" VerticalAlignment="Center"/>
+                            <DockPanel Style="{StaticResource ControlArea}">
+                                <TextBlock x:Name="ScaleText" DockPanel.Dock="Right" Style="{StaticResource Value}"/>
+                                <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="2" ValueChanged="OverlaySlider_ValueChanged"/>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <TextBlock Text="Opacity" Style="{StaticResource SettingTitle}" VerticalAlignment="Center"/>
+                            <DockPanel Style="{StaticResource ControlArea}">
+                                <TextBlock x:Name="OpacityText" DockPanel.Dock="Right" Style="{StaticResource Value}"/>
+                                <Slider x:Name="OpacitySlider" Minimum="0.01" Maximum="1" ValueChanged="OverlaySlider_ValueChanged"/>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+                    <Button x:Name="PreviewButton" Content="Show preview" HorizontalAlignment="Left" Width="140" Margin="0,8,0,0" Click="PreviewButton_Click"/>
+                </StackPanel>
+
+                <!-- ===== Sounds ===== -->
+                <StackPanel x:Name="PageSounds" Visibility="Collapsed">
+                    <TextBlock Text="Sounds" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="A short sound tells you the mic changed, without looking." Style="{StaticResource SettingDesc}" Margin="0,4,0,18"/>
+
+                    <Border Style="{StaticResource Setting}">
+                        <CheckBox x:Name="SoundsCheck" Click="SoundsCheck_Click" Margin="0" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="Play sounds" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="When you mute and unmute." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <TextBlock Text="Volume" Style="{StaticResource SettingTitle}" VerticalAlignment="Center"/>
+                            <DockPanel Style="{StaticResource ControlArea}">
+                                <TextBlock x:Name="SoundVolumeText" DockPanel.Dock="Right" Style="{StaticResource Value}"/>
+                                <Slider x:Name="SoundVolume" Minimum="0" Maximum="100" ValueChanged="SoundVolume_ValueChanged"/>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="Your own sounds (WAV or MP3)" Style="{StaticResource SectionLabel}"/>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Mute sound" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock x:Name="MuteSoundText" Style="{StaticResource SettingDesc}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Content="&#xE768;" FontFamily="{StaticResource IconFont}" Tag="mute" Click="TestSound_Click" Width="36" Padding="0" ToolTip="Play" AutomationProperties.Name="Play mute sound"/>
+                                <Button Content="Choose..." Tag="mute" Click="ChooseSound_Click" Margin="6,0,0,0"/>
+                                <Button Content="Default" Tag="mute" Click="ResetSound_Click" Margin="6,0,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Unmute sound" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock x:Name="UnmuteSoundText" Style="{StaticResource SettingDesc}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Content="&#xE768;" FontFamily="{StaticResource IconFont}" Tag="unmute" Click="TestSound_Click" Width="36" Padding="0" ToolTip="Play" AutomationProperties.Name="Play unmute sound"/>
+                                <Button Content="Choose..." Tag="unmute" Click="ChooseSound_Click" Margin="6,0,0,0"/>
+                                <Button Content="Default" Tag="unmute" Click="ResetSound_Click" Margin="6,0,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- ===== General ===== -->
+                <StackPanel x:Name="PageGeneral" Visibility="Collapsed">
+                    <TextBlock Text="General" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Startup, tray and look." Style="{StaticResource SettingDesc}" Margin="0,4,0,18"/>
+
+                    <Border Style="{StaticResource Setting}">
+                        <CheckBox x:Name="StartupCheck" Click="StartupCheck_Click" Margin="0" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="Start with Windows" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="So your shortcut always works. No admin needed." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <CheckBox x:Name="MinimizedCheck" Click="GeneralCheck_Click" Margin="0" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="Start hidden in the tray" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Don't open this window when MicSwitch starts." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="When MicSwitch starts" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="What to do with the mic." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <ComboBox x:Name="OnStartBox" Width="300" HorizontalAlignment="Right" SelectionChanged="GeneralBox_SelectionChanged">
+                                <ComboBoxItem Content="Don't change the mic"/>
+                                <ComboBoxItem Content="Restore the last state"/>
+                                <ComboBoxItem Content="Mute the mic"/>
+                                <ComboBoxItem Content="Unmute the mic"/>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="Tray" Style="{StaticResource SectionLabel}"/>
+                    <Border Style="{StaticResource Setting}">
+                        <CheckBox x:Name="CloseToTrayCheck" Click="GeneralCheck_Click" Margin="0" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="Close button keeps MicSwitch running" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="It stays in the tray. Use Exit in the tray menu to quit." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Clicking the tray icon" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Right-click always opens the menu." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <ComboBox x:Name="TrayClickBox" Width="300" HorizontalAlignment="Right" SelectionChanged="GeneralBox_SelectionChanged">
+                                <ComboBoxItem Content="Opens this window"/>
+                                <ComboBoxItem Content="Mutes / unmutes"/>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="Look" Style="{StaticResource SectionLabel}"/>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,316,0" VerticalAlignment="Center">
+                                <TextBlock Text="Theme" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Only the colours change." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <ComboBox x:Name="ThemeBox" Width="300" HorizontalAlignment="Right" SelectionChanged="ThemeBox_SelectionChanged"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- ===== About ===== -->
+                <StackPanel x:Name="PageAbout" Visibility="Collapsed">
+                    <TextBlock Text="About" Style="{StaticResource PageTitle}"/>
+                    <TextBlock x:Name="AboutVersion" Style="{StaticResource SettingDesc}" Margin="0,4,0,18"/>
+
+                    <Border Style="{StaticResource Setting}">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Private by design" Style="{StaticResource SettingTitle}"/>
+                            <TextBlock Style="{StaticResource SettingDesc}"
+                                       Text="MicSwitch never connects to the internet, has no tracking and needs no admin rights. Keys are only compared with your shortcut and never saved. Sound for the level bar is never recorded."/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,160,0" VerticalAlignment="Center">
+                                <TextBlock Text="Report a problem" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Open the log folder and send log.txt with your bug report." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <Button Content="Open log folder" HorizontalAlignment="Right" VerticalAlignment="Center" Width="140" Click="OpenLogFolder_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,160,0" VerticalAlignment="Center">
+                                <TextBlock Text="Source code and updates" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Free and open source (MIT license). New versions are on GitHub." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <Button x:Name="GitHubLink" Content="Open GitHub" HorizontalAlignment="Right" VerticalAlignment="Center" Width="140" Click="GitHubLink_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Setting}">
+                        <Grid>
+                            <StackPanel Margin="0,0,160,0" VerticalAlignment="Center">
+                                <TextBlock Text="Reset all settings" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="Back to the default shortcut, overlay, sounds and theme." Style="{StaticResource SettingDesc}"/>
+                            </StackPanel>
+                            <Button Content="Reset" HorizontalAlignment="Right" VerticalAlignment="Center" Width="140" Click="ResetAll_Click"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>

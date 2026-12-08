@@ -1,0 +1,11 @@
+﻿<Project>
+  <!-- One place for the version number. Change it here before a new release. -->
+  <PropertyGroup>
+    <Version>1.2.0</Version>
+    <Authors>Saif Alkatheeri</Authors>
+    <Company>MicSwitch</Company>
+    <Copyright>Copyright (c) 2026 Saif Alkatheeri. MIT License.</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{28F7E0D0-2A33-475D-B653-78663BF065FE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MicSwitch", "src\MicSwitch\MicSwitch.csproj", "{23697936-17FC-4804-92E8-B56A2D384143}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{F4679A5C-AA7C-404C-BAD2-01B4E25AB98F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MicSwitch.Tests", "tests\MicSwitch.Tests\MicSwitch.Tests.csproj", "{EEB22146-72A9-487C-B3BE-5FECAF10C83C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{23697936-17FC-4804-92E8-B56A2D384143}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{23697936-17FC-4804-92E8-B56A2D384143}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{23697936-17FC-4804-92E8-B56A2D384143}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{23697936-17FC-4804-92E8-B56A2D384143}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EEB22146-72A9-487C-B3BE-5FECAF10C83C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EEB22146-72A9-487C-B3BE-5FECAF10C83C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EEB22146-72A9-487C-B3BE-5FECAF10C83C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EEB22146-72A9-487C-B3BE-5FECAF10C83C}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{23697936-17FC-4804-92E8-B56A2D384143} = {28F7E0D0-2A33-475D-B653-78663BF065FE}
+		{EEB22146-72A9-487C-B3BE-5FECAF10C83C} = {F4679A5C-AA7C-404C-BAD2-01B4E25AB98F}
+	EndGlobalSection
+EndGlobal
